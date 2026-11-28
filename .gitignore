@@ -6,3 +6,6 @@ node_modules/
 dev-runtime/
 tmp-*
 *.local.json
+
+# local UX review notes: kept on disk, never published with the plugin
+review/
