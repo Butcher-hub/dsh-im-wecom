@@ -93,15 +93,50 @@ DSH 设置 → **企业微信**。顶部是一行紧凑状态条（连接状态�
 - 入站会话创建前会自动把该目录注册为 DSH 工作区，便于在侧边栏找到对应会话。
 - 附件保存在 `<workspace>/wecom-inbox/<日期>/`。
 
-## 安装
+## 安装（其他人）
 
-在 DSH 会话里安装工作区 bundle（需要管理员权限/审批）：
+### 方式一：插件市场索引（推荐）
+
+1. DSH 插件页 → **实验性插件** → 启用 **自定义插件索引**；
+2. 插件页 → **发现** → 添加索引源：
+   ```
+   https://raw.githubusercontent.com/Butcher-hub/dsh-im-wecom/main/index.json
+   ```
+3. 找到「企业微信智能机器人桥接」→ 安装；
+4. 刷新 DSH Web 页面；如果 Host 提示需要重启，请重启 DSH。
+
+### 方式二：直接按 Git commit 安装
+
+在 DSH 会话里安装（需要管理员权限/审批）：
 
 ```
-plugin_manager install_bundle target="C:\Users\butcher\Desktop\工作项目\dsh-im-wecom"
+plugin_manager install_bundle target="git+https://github.com/Butcher-hub/dsh-im-wecom.git#54327fb3cfd1a3464ce9e3e6a70381a059ef3f22"
 ```
 
-安装会把这个目录链接进当前 profile，并通过 pnpm 安装依赖 `@wecom/aibot-node-sdk`。安装完成后刷新 DSH Web 页面；若 Host 提示需要重启才能加载新 bundle，请重启 DSH（不要在本会话内重启）。
+### 方式三：本地目录（开发者）
+
+```
+plugin_manager install_bundle target="C:\path\to\dsh-im-wecom"
+```
+
+安装会安装依赖 `@wecom/aibot-node-sdk`。安装完成后在 **设置 → 企业微信** 填 BotId / Secret 即可使用；Secret 只写入本机 `$DSH_HOME/wecom/credentials.json`。
+
+## 更新
+
+插件市场**不支持原地升级**：发现页会显示 `update-available`，但仍需先卸载再安装新版本。
+
+维护者发布新版本：
+
+1. 修改代码，并把 `package.json` 的 `version` bump 到新版本（如 `0.3.1`）；
+2. commit + push，记录新的 commit SHA；
+3. 更新仓库根目录的 `index.json`：
+   - `versions` 增加新版本条目；
+   - 填新的 `version`、`publishTimestamp`（Unix 秒）和 `source.commit`（新 SHA）；
+   - `engines.dsh` 保持兼容范围；
+4. commit + push `index.json`；
+5. 用户先在「已安装」卸载旧版本，再到「发现」安装新版本。
+
+用 Git 方式安装的用户同理：卸载旧 bundle 后，用新 commit 的 target 重新安装。
 
 ## 配置
 
