@@ -110,7 +110,7 @@ DSH 设置 → **企业微信**。顶部是一行紧凑状态条（连接状态�
 在 DSH 会话里安装（需要管理员权限/审批）：
 
 ```
-plugin_manager install_bundle target="git+https://github.com/Butcher-hub/dsh-im-wecom.git#54327fb3cfd1a3464ce9e3e6a70381a059ef3f22"
+plugin_manager install_bundle target="git+https://github.com/Butcher-hub/dsh-im-wecom.git#d3057b391e07cadd915b31f137dfe0a3e472d77d"
 ```
 
 ### 方式三：本地目录（开发者）

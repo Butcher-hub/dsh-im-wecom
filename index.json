@@ -10,7 +10,7 @@
   },
   "plugins": [
     {
-      "name": "@local/dsh-wecom",
+      "name": "@butcher-hub/dsh-wecom",
       "title": {
         "en": "WeCom Smart Robot Bridge",
         "zh": "企业微信智能机器人桥接"
@@ -37,12 +37,12 @@
       },
       "versions": [
         {
-          "version": "0.3.0",
-          "publishTimestamp": 1795831972,
+          "version": "0.3.1",
+          "publishTimestamp": 1795832270,
           "source": {
             "type": "git",
             "url": "https://github.com/Butcher-hub/dsh-im-wecom",
-            "commit": "54327fb3cfd1a3464ce9e3e6a70381a059ef3f22"
+            "commit": "d3057b391e07cadd915b31f137dfe0a3e472d77d"
           },
           "engines": {
             "dsh": ">=0.2.2-alpha.2"
