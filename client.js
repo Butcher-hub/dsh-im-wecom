@@ -87,12 +87,19 @@ window.__ModuleLoader__.load({
         fieldApproval: '审批策略',
         fieldAgentPreset: 'Agent 预设（空 = DSH 默认）',
         fieldMaxFileMB: '入站附件上限（MB）',
+        fieldMergeWindow: '文件与文本合并窗口（毫秒，0=不合并）',
         fieldAutoReply: '自动把最终回答回传企微',
         fieldAckText: '处理中提示文案',
         fieldProgressPrefix: '进度气泡前缀',
         fieldTimeout: '等待模型超时（秒）',
         fieldDefaultChat: '默认发送目标（userid/chatid）',
         fieldOutside: '允许发送工作区外的文件',
+        fieldAutoSendFiles: '自动回传本轮生成的文件（hook）',
+        fieldAutoSendScan: '自动识别范围',
+        scanInbox: '仅收件箱 wecom-inbox（推荐）',
+        scanWorkspace: '整个工作区',
+        scanNone: '仅显式交付（present / wecom_send_file）',
+        autoSendHint: '开启后，本轮新写入/修改的收件箱文件、回答里链接的文件、present 的交付物都会在正文之后自动作为附件发回企微，不需要模型调用工具。',
         fieldNotify: '启用回合完成/出错通知',
         fieldNotifyChat: '通知目标（userid/chatid，留空=最近群）',
         fieldNotifyCompleted: '回合完成时通知',
@@ -177,12 +184,19 @@ window.__ModuleLoader__.load({
         fieldApproval: 'Approval policy',
         fieldAgentPreset: 'Agent preset (empty = DSH default)',
         fieldMaxFileMB: 'Inbound attachment limit (MB)',
+        fieldMergeWindow: 'File + text merge window (ms, 0 = off)',
         fieldAutoReply: 'Auto-deliver final answers to WeCom',
         fieldAckText: 'Processing notice text',
         fieldProgressPrefix: 'Progress bubble prefix',
         fieldTimeout: 'Model wait timeout (seconds)',
         fieldDefaultChat: 'Default send target (userid/chatid)',
         fieldOutside: 'Allow sending files outside the workspace',
+        fieldAutoSendFiles: 'Auto-send files produced by each turn (hook)',
+        fieldAutoSendScan: 'Auto-detect scope',
+        scanInbox: 'Inbox wecom-inbox only (recommended)',
+        scanWorkspace: 'Whole workspace',
+        scanNone: 'Explicit only (present / wecom_send_file)',
+        autoSendHint: 'When enabled, files newly written/modified in the inbox, files linked in the answer, and presented deliverables are sent back to WeCom after the final text without the model calling any tool.',
         fieldNotify: 'Enable turn completion/error notices',
         fieldNotifyChat: 'Notice target (userid/chatid; empty = latest group)',
         fieldNotifyCompleted: 'Notify on completion',
@@ -412,6 +426,7 @@ window.__ModuleLoader__.load({
         permissionPreset: inbound.permissionPreset ?? 'workspace-write',
         approval: inbound.approval ?? 'never',
         maxFileMB: Math.max(1, Math.round((inbound.maxFileBytes ?? 52428800) / 1048576)),
+        mergeWindowMs: Number(inbound.mergeWindowMs ?? 800),
         commandsEnabled: config.commands?.enabled !== false,
         cmdNew: (config.commands?.newSession?.keywords ?? []).join(', '),
         cmdStop: (config.commands?.stop?.keywords ?? []).join(', '),
@@ -422,6 +437,8 @@ window.__ModuleLoader__.load({
         progressPrefix: reply.progressPrefix ?? '🤪 疯狂处理中',
         turnTimeoutSec: Math.max(1, Math.round((reply.turnTimeoutMs ?? 600000) / 1000)),
         allowOutsideWorkspace: Boolean(outbound.allowOutsideWorkspace),
+        autoSendFiles: outbound.autoSendFiles !== false,
+        autoSendScan: outbound.autoSendScan ?? 'inbox',
         notifyEnabled: Boolean(notify.enabled),
         notifyOnError: notify.onError !== false,
         notifyOnCompleted: Boolean(notify.onCompleted),
@@ -432,6 +449,9 @@ window.__ModuleLoader__.load({
     }
 
     function patchFromForm(form) {
+      const mergeWindow = form.mergeWindowMs === '' || !Number.isFinite(Number(form.mergeWindowMs))
+        ? 800
+        : Math.max(0, Math.min(10000, Math.trunc(Number(form.mergeWindowMs))));
       return {
         bot: {
           botId: form.botId,
@@ -442,6 +462,7 @@ window.__ModuleLoader__.load({
           permissionPreset: form.permissionPreset,
           approval: form.approval,
           maxFileBytes: Math.max(1, Number(form.maxFileMB) || 1) * 1048576,
+          mergeWindowMs: mergeWindow,
         },
         commands: {
           enabled: form.commandsEnabled,
@@ -456,7 +477,11 @@ window.__ModuleLoader__.load({
           progressPrefix: form.progressPrefix,
           turnTimeoutMs: Math.max(1, Number(form.turnTimeoutSec) || 1) * 1000,
         },
-        outbound: { allowOutsideWorkspace: form.allowOutsideWorkspace },
+        outbound: {
+          allowOutsideWorkspace: form.allowOutsideWorkspace,
+          autoSendFiles: form.autoSendFiles !== false,
+          autoSendScan: form.autoSendScan || 'inbox',
+        },
         notify: {
           enabled: form.notifyEnabled,
           onError: form.notifyOnError,
@@ -676,6 +701,11 @@ window.__ModuleLoader__.load({
         { value: 'never', label: 'never' },
         { value: 'ask', label: 'ask' },
       ];
+      const scanOptions = [
+        { value: 'inbox', label: text('scanInbox') },
+        { value: 'workspace', label: text('scanWorkspace') },
+        { value: 'none', label: text('scanNone') },
+      ];
       const logOptions = [
         { value: 'debug', label: 'debug' },
         { value: 'info', label: 'info' },
@@ -726,6 +756,7 @@ window.__ModuleLoader__.load({
                 Field(text('fieldPermission'), selectInput(form.permissionPreset, permissionOptions, (value) => updateForm('permissionPreset', value))),
                 Field(text('fieldApproval'), selectInput(form.approval, approvalOptions, (value) => updateForm('approval', value))),
                 Field(text('fieldMaxFileMB'), numberInput(form.maxFileMB, (value) => updateForm('maxFileMB', value))),
+                Field(text('fieldMergeWindow'), numberInput(form.mergeWindowMs, (value) => updateForm('mergeWindowMs', value), { min: 0, max: 10000 })),
               ),
             ),
             h(
@@ -754,6 +785,9 @@ window.__ModuleLoader__.load({
                 Field(text('fieldProgressPrefix'), textInput(form.progressPrefix, (value) => updateForm('progressPrefix', value))),
                 Field(text('fieldTimeout'), numberInput(form.turnTimeoutSec, (value) => updateForm('turnTimeoutSec', value))),
                 toggleField(text('fieldOutside'), form.allowOutsideWorkspace, (value) => updateForm('allowOutsideWorkspace', value)),
+                toggleField(text('fieldAutoSendFiles'), form.autoSendFiles, (value) => updateForm('autoSendFiles', value)),
+                Field(text('fieldAutoSendScan'), selectInput(form.autoSendScan, scanOptions, (value) => updateForm('autoSendScan', value))),
+                h('div', { className: 'dsh-wecom-hint' }, text('autoSendHint')),
               ),
             ),
             h(

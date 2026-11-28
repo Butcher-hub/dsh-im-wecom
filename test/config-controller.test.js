@@ -34,7 +34,41 @@ test('view exposes effective config and the plaintext secret for the local form'
   assert.equal(view.hasSecret, false);
   assert.equal(view.secret, '');
   assert.equal(view.config.inbound.scope, 'per-chat');
+  assert.equal(view.config.inbound.mergeWindowMs, 800);
+  assert.equal(view.config.outbound.autoSendFiles, true);
+  assert.equal(view.config.outbound.autoSendScan, 'inbox');
   assert.equal(JSON.stringify(view.config).includes('"secret"'), false);
+});
+
+test('inbound.mergeWindowMs round-trips through config.json into view()', (t) => {
+  const { controller, configFile, credentialsFile } = setup(t);
+  const saved = controller.save({ inbound: { mergeWindowMs: 250 } });
+  assert.equal(saved.sanitized.inbound.mergeWindowMs, 250);
+  assert.equal(saved.view.config.inbound.mergeWindowMs, 250);
+  const local = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.equal(local.inbound.mergeWindowMs, 250);
+
+  // A fresh controller reads the persisted value back from the local config file.
+  const reopened = createConfigController({
+    env: { DSH_HOME: path.dirname(path.dirname(configFile)) },
+    configFile,
+    credentialsFile,
+    loaderConfig: {},
+    getState: () => ({ config: {}, credentials: { botId: '', secret: '' } }),
+    log: { info() {}, warn() {}, error() {}, debug() {} },
+  });
+  assert.equal(reopened.view().config.inbound.mergeWindowMs, 250);
+
+  // Loader patch still wins over the local overlay, matching the documented precedence.
+  const patched = createConfigController({
+    env: { DSH_HOME: path.dirname(path.dirname(configFile)) },
+    configFile,
+    credentialsFile,
+    loaderConfig: { inbound: { mergeWindowMs: 1000 } },
+    getState: () => ({ config: {}, credentials: { botId: '', secret: '' } }),
+    log: { info() {}, warn() {}, error() {}, debug() {} },
+  });
+  assert.equal(patched.view().config.inbound.mergeWindowMs, 1000);
 });
 
 test('save writes config.json and credentials.json atomically', (t) => {

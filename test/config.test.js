@@ -18,9 +18,40 @@ test('defaults are complete and credentials are unconfigured without input', (t)
   assert.equal(result.credentialSource, 'none');
   assert.equal(result.credentialsFile, path.join(home, 'wecom', 'credentials.json'));
   assert.equal(result.config.inbound.scope, 'per-chat');
+  assert.equal(result.config.inbound.mergeWindowMs, 800);
   assert.equal(result.config.reply.maxBytes, 20000);
   assert.equal(result.config.outbound.maxUploadBytes, 52428800);
+  assert.equal(result.config.outbound.autoSendFiles, true);
+  assert.equal(result.config.outbound.autoSendScan, 'inbox');
+  assert.equal(result.config.outbound.autoSendMaxFiles, 10);
+  assert.ok(result.config.outbound.autoSendExtensions.includes('pdf'));
+  assert.ok(result.config.outbound.autoSendExtensions.includes('docx'));
   assert.deepEqual(result.warnings, []);
+});
+
+test('outbound auto-send options are normalized and fall back safely', (t) => {
+  const home = tempDir(t);
+  const normalized = normalizeConfig(
+    {
+      outbound: {
+        autoSendScan: 'everything',
+        autoSendExtensions: ['.PDF', ' DOCX ', 'ps1!', 42, 'pdf'],
+        autoSendMaxFiles: 999,
+      },
+    },
+    { DSH_HOME: home },
+  );
+  assert.equal(normalized.config.outbound.autoSendScan, 'inbox');
+  assert.ok(normalized.warnings.some((warning) => warning.includes('outbound.autoSendScan')));
+  assert.deepEqual(normalized.config.outbound.autoSendExtensions, ['pdf', 'docx', 'ps1']);
+  assert.equal(normalized.config.outbound.autoSendMaxFiles, 10);
+  assert.ok(normalized.warnings.some((warning) => warning.includes('outbound.autoSendMaxFiles')));
+
+  const off = normalizeConfig({ outbound: { autoSendFiles: false, autoSendScan: 'none', autoSendMaxFiles: 3 } }, { DSH_HOME: home });
+  assert.equal(off.config.outbound.autoSendFiles, false);
+  assert.equal(off.config.outbound.autoSendScan, 'none');
+  assert.equal(off.config.outbound.autoSendMaxFiles, 3);
+  assert.deepEqual(off.warnings, []);
 });
 
 test('config credentials take precedence over environment and file', (t) => {
@@ -47,15 +78,27 @@ test('config credentials take precedence over environment and file', (t) => {
 
 test('invalid values fall back with warnings instead of throwing', () => {
   const result = normalizeConfig({
-    inbound: { scope: 'nope', inboxDir: '../escape' },
+    inbound: { scope: 'nope', inboxDir: '../escape', mergeWindowMs: 999999 },
     reply: { maxBytes: 999999 },
     log: { level: 'verbose' },
   }, { DSH_HOME: os.tmpdir() });
   assert.equal(result.config.inbound.scope, 'per-chat');
   assert.equal(result.config.inbound.inboxDir, 'wecom-inbox');
+  assert.equal(result.config.inbound.mergeWindowMs, 800);
   assert.equal(result.config.reply.maxBytes, 20000);
   assert.equal(result.config.log.level, 'info');
+  assert.ok(result.warnings.some((warning) => warning.includes('inbound.mergeWindowMs')));
   assert.ok(result.warnings.length >= 2);
+});
+
+test('inbound.mergeWindowMs accepts 0 to disable merging and rejects negative values', () => {
+  const mergedOff = normalizeConfig({ inbound: { mergeWindowMs: 0 } }, { DSH_HOME: os.tmpdir() });
+  assert.equal(mergedOff.config.inbound.mergeWindowMs, 0);
+  assert.deepEqual(mergedOff.warnings, []);
+
+  const negative = normalizeConfig({ inbound: { mergeWindowMs: -1 } }, { DSH_HOME: os.tmpdir() });
+  assert.equal(negative.config.inbound.mergeWindowMs, 800);
+  assert.ok(negative.warnings.some((warning) => warning.includes('inbound.mergeWindowMs')));
 });
 
 test('deep merge keeps nested defaults and replaces arrays', () => {
