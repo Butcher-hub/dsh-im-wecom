@@ -16,8 +16,8 @@
         "zh": "企业微信智能机器人桥接"
       },
       "description": {
-        "en": "Bridge WeCom smart-bot chats to DSH sessions: text, images, files, progress bubbles, auto-replies and attachments.",
-        "zh": "把企业微信智能机器人的单聊/群聊接到 DSH 会话：收发文本、图片、文件，实时进度气泡、自动回复与附件回传。"
+        "en": "Bridge WeCom smart-bot chats to DSH sessions: merged file+text sends, text, images, files, progress bubbles, auto-replies and automatic attachment delivery.",
+        "zh": "把企业微信智能机器人的单聊/群聊接到 DSH 会话：合并「文件+文字」发送、收发文本/图片/文件、实时进度气泡、自动回复与附件自动回传。"
       },
       "author": "Butcher-hub",
       "homepage": "https://github.com/Butcher-hub/dsh-im-wecom",
@@ -36,6 +36,18 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.4.0",
+          "publishTimestamp": 1795869365,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Butcher-hub/dsh-im-wecom",
+            "commit": "f390484a7e882da9b5219adb4775d16ae334cca0"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-alpha.2"
+          }
+        },
         {
           "version": "0.3.1",
           "publishTimestamp": 1795832270,
