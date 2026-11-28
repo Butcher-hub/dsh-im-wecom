@@ -3,9 +3,9 @@
  *
  * Run with `node test/progress.test.js` (plain script, not `node --test`):
  * worker-process spawning is blocked in the Windows sandbox this repository is
- * developed in. Short throttles and heartbeat tiers keep the suite a few
- * seconds long, and the engine unrefs its timers, so the runner keeps one
- * referenced guard timer alive for the whole run.
+ * developed in. Short throttles keep the suite a few seconds long, and the
+ * engine unrefs its timers, so the runner keeps one referenced guard timer
+ * alive for the whole run.
  */
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -46,7 +46,7 @@ function fakeCtx() {
 }
 
 function tickerFor(ctx, options = {}) {
-  return createProgressTicker({ ctx, log, heartbeatMs: [], ...options });
+  return createProgressTicker({ ctx, log, ...options });
 }
 
 function lastMessage(messages) {
@@ -57,7 +57,7 @@ function lastMessage(messages) {
 // API contract
 // ---------------------------------------------------------------------------
 
-test('新 API：start(turnId, { send, heartbeat }) 不需要 sessionId，暴露完整方法', async () => {
+test('新 API：start(turnId, { send }) 不需要 sessionId，暴露完整方法', async () => {
   const ctx = fakeCtx();
   const progress = tickerFor(ctx);
   try {
@@ -242,21 +242,51 @@ test('reasoning 不上屏：text-delta 最多切 writing，delta 不重复刷帧
 });
 
 // ---------------------------------------------------------------------------
+// One message per turn
+// ---------------------------------------------------------------------------
+
+test('一轮对话只写一个气泡：跑多久都不发额外主动消息', async () => {
+  const ctx = fakeCtx();
+  const progress = tickerFor(ctx, { intervalMs: 0 });
+  try {
+    const sends = [];
+    const extra = [];
+    const tracker = progress.start('turn-1', {
+      send: async (text) => sends.push(text),
+      // A legacy `heartbeat` caller must not create a second chat message.
+      heartbeat: (text) => extra.push(text),
+    });
+    tracker.setPhase('thinking');
+    await sleep(40);
+    tracker.setPhase('tool', '执行命令 python build.py');
+    await sleep(40);
+    tracker.setPhase('writing');
+    await sleep(40);
+    assert.ok(sends.length >= 3, '气泡应随阶段更新');
+    assert.deepEqual(extra, [], '不应发送任何额外主动消息');
+    for (const text of sends) assert.match(text, /^🤪 疯狂处理中 \d{2}:\d{2} · /);
+    await tracker.stopAndDrain();
+  } finally {
+    progress.dispose();
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Retry / degraded
 // ---------------------------------------------------------------------------
 
-test('写失败重试 2 次后降级：停止气泡写入但心跳继续', async () => {
+test('写失败重试 2 次后降级：停止气泡写入，但 tracker 不结束', async () => {
   const ctx = fakeCtx();
-  const progress = tickerFor(ctx, { intervalMs: 0, heartbeatMs: [1000], retryDelaysMs: [5, 10] });
+  const progress = tickerFor(ctx, { intervalMs: 0, retryDelaysMs: [5, 10] });
   try {
     let attempts = 0;
-    const heartbeats = [];
+    const extra = [];
     const tracker = progress.start('turn-1', {
       send: async () => {
         attempts += 1;
         throw new Error('企微流写入失败');
       },
-      heartbeat: (text) => heartbeats.push(text),
+      heartbeat: (text) => extra.push(text),
     });
     await sleep(70);
     assert.equal(attempts, 3, '首次 + 2 次重试 = 3 次尝试');
@@ -266,33 +296,29 @@ test('写失败重试 2 次后降级：停止气泡写入但心跳继续', async
     tracker.setPhase('tool', '读取 报告.docx');
     await sleep(30);
     assert.equal(attempts, 3, 'degraded 后不再尝试写气泡');
-
-    await sleep(980); // 启动后累计约 1080ms，第一档 1000ms 心跳应已触发
-    assert.ok(heartbeats.length >= 1, `degraded 后仍应发送心跳，实际 ${heartbeats.length}`);
-    assert.match(heartbeats[0], /^⏳ 仍在处理：读取 报告\.docx（已 00:01）$/);
+    await sleep(300);
+    assert.deepEqual(extra, [], '降级后也不应发送任何额外主动消息');
 
     await tracker.stopAndDrain();
-    const afterStop = heartbeats.length;
-    await sleep(50);
-    assert.equal(heartbeats.length, afterStop, '停止后不应再发心跳');
+    assert.equal(tracker.stopped, true);
   } finally {
     progress.dispose();
   }
 });
 
 // ---------------------------------------------------------------------------
-// Background (slow-turn) mode + heartbeat
+// Background (slow-turn) mode
 // ---------------------------------------------------------------------------
 
-test('enterBackground：停气泡写入、心跳用最新阶段、stopAndDrain 仍有效', async () => {
+test('enterBackground：停气泡写入、不发额外消息、stopAndDrain 仍有效', async () => {
   const ctx = fakeCtx();
-  const progress = tickerFor(ctx, { intervalMs: 20, heartbeatMs: [1010, 1220] });
+  const progress = tickerFor(ctx, { intervalMs: 20 });
   try {
     const sends = [];
-    const heartbeats = [];
+    const extra = [];
     const tracker = progress.start('turn-1', {
       send: async (text) => sends.push(text),
-      heartbeat: (text) => heartbeats.push(text),
+      heartbeat: (text) => extra.push(text),
     });
     tracker.setPhase('tool', '读取 报告.docx');
     await sleep(80);
@@ -300,19 +326,12 @@ test('enterBackground：停气泡写入、心跳用最新阶段、stopAndDrain �
 
     tracker.enterBackground();
     const frozen = sends.length;
-    tracker.setPhase('thinking'); // 后台仍更新内部阶段（供心跳使用）
+    tracker.setPhase('thinking');
     await sleep(60);
     assert.equal(sends.length, frozen, '转入后台后不再写气泡');
 
-    await sleep(1000); // 累计约 1140ms > 第一档 1010ms
-    assert.equal(heartbeats.length, 1);
-    assert.match(heartbeats[0], /^⏳ 仍在处理：思考中…（已 00:01）$/);
-
-    tracker.setPhase('tool', '执行命令 python build.py');
-    await sleep(200); // 累计约 1340ms > 第二档 1220ms
-    assert.equal(heartbeats.length, 2);
-    assert.match(heartbeats[1], /执行命令 python build\.py/);
-    assert.ok(!heartbeats[1].includes('整理回答'));
+    await sleep(300);
+    assert.deepEqual(extra, [], '转入后台后不发送任何额外主动消息');
 
     await tracker.stopAndDrain();
     assert.equal(tracker.stopped, true);
@@ -464,46 +483,28 @@ test('事件按 session 路由，且 dispose 清理监听与所有 tracker', asy
 // Config defaults and validation
 // ---------------------------------------------------------------------------
 
-test('config.reply 新增进度/心跳默认值', () => {
+test('config.reply 进度默认值，心跳配置已移除', () => {
   const home = path.join(os.tmpdir(), `dsh-wecom-progress-test-${process.pid}-${Date.now()}`);
   const result = normalizeConfig({}, { DSH_HOME: home });
   assert.equal(result.config.reply.progressIntervalMs, 1500);
   assert.equal(result.config.reply.progressMaxMessages, 80);
-  assert.equal(result.config.reply.progressHeartbeat, true);
-  assert.deepEqual(result.config.reply.progressHeartbeatMs, [60000, 300000, 900000]);
   assert.equal(result.config.reply.progressPrefix, '🤪 疯狂处理中');
   assert.deepEqual(result.warnings, []);
   assert.equal(DEFAULT_CONFIG.reply.progressIntervalMs, 1500);
   assert.equal(DEFAULT_CONFIG.reply.progressMaxMessages, 80);
-  assert.deepEqual(DEFAULT_CONFIG.reply.progressHeartbeatMs, [60000, 300000, 900000]);
+  // One message per turn: the heartbeat knobs are gone from the defaults...
+  assert.equal('progressHeartbeat' in DEFAULT_CONFIG.reply, false);
+  assert.equal('progressHeartbeatMs' in DEFAULT_CONFIG.reply, false);
+  // ...and a stale config file cannot bring an extra chat message back.
+  const stale = normalizeConfig({
+    reply: { progressHeartbeat: true, progressHeartbeatMs: [1000, 2000] },
+  }, { DSH_HOME: home });
+  assert.equal('progressHeartbeat' in stale.config.reply, false);
+  assert.equal('progressHeartbeatMs' in stale.config.reply, false);
 });
 
-test('config.reply 校验心跳数组、布尔与整数范围', () => {
+test('config.reply 校验进度整数范围', () => {
   const home = path.join(os.tmpdir(), `dsh-wecom-progress-test-${process.pid}-${Date.now()}`);
-
-  const filtered = normalizeConfig({
-    reply: { progressHeartbeatMs: [900000, 2000, 2000, 500, 7200001, 60.7, 300000] },
-  }, { DSH_HOME: home });
-  assert.deepEqual(filtered.config.reply.progressHeartbeatMs, [2000, 300000, 900000]);
-
-  const empty = normalizeConfig({ reply: { progressHeartbeatMs: [] } }, { DSH_HOME: home });
-  assert.deepEqual(empty.config.reply.progressHeartbeatMs, [60000, 300000, 900000]);
-
-  const invalid = normalizeConfig({ reply: { progressHeartbeatMs: [1, 2, 3] } }, { DSH_HOME: home });
-  assert.deepEqual(invalid.config.reply.progressHeartbeatMs, [60000, 300000, 900000]);
-  assert.ok(invalid.warnings.some((warning) => warning.includes('reply.progressHeartbeatMs')));
-
-  const tooMany = normalizeConfig({
-    reply: { progressHeartbeatMs: Array.from({ length: 12 }, (_item, index) => (index + 1) * 1000) },
-  }, { DSH_HOME: home });
-  assert.deepEqual(tooMany.config.reply.progressHeartbeatMs, [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000]);
-  assert.ok(tooMany.warnings.some((warning) => warning.includes('reply.progressHeartbeatMs')));
-
-  const badBool = normalizeConfig({ reply: { progressHeartbeat: 'yes' } }, { DSH_HOME: home });
-  assert.equal(badBool.config.reply.progressHeartbeat, true);
-
-  const off = normalizeConfig({ reply: { progressHeartbeat: false } }, { DSH_HOME: home });
-  assert.equal(off.config.reply.progressHeartbeat, false);
 
   const zero = normalizeConfig({
     reply: { progressIntervalMs: 0, progressMaxMessages: 0 },
