@@ -378,7 +378,7 @@ test('file then text arriving inside the merge window become one turn without a 
   const group = { chattype: 'group', chatid: 'group-merge' };
   await env.router.handleMessage(fileFrame({ msgid: 'merge-file-1', ...group }));
   await env.router.handleMessage(textFrame({ msgid: 'merge-text-1', ...group, text: { content: '把报价单整理成表格' } }));
-  await waitFor(() => env.replies.some((reply) => reply.finish === true && reply.content === '这是最终回答'));
+  await waitFor(() => env.replies.some((reply) => reply.finish === true && reply.content.endsWith('这是最终回答')));
 
   assert.equal(env.asked.length, 1);
   assert.match(env.asked[0], /^把报价单整理成表格\n@\[[^\]]*报价单\.xlsx\]\(wecom-inbox\//);
@@ -386,7 +386,9 @@ test('file then text arriving inside the merge window become one turn without a 
   assert.equal(env.replies.some((reply) => /文件已收到/.test(reply.content)), false);
   const acks = env.replies.filter((reply) => reply.content === '已收到，正在处理…');
   assert.equal(acks.length, 1);
-  const final = env.replies.find((reply) => reply.finish === true && reply.content === '这是最终回答');
+  const final = env.replies.find((reply) => reply.finish === true && reply.content.endsWith('这是最终回答'));
+  // A group answer names the member it replies to (stable per-chat alias).
+  assert.match(final.content, /^回复 @成员A：\n\n/);
   assert.equal(final.streamId, acks[0].streamId);
   assert.equal(env.downloaded.length, 1);
   assert.equal(env.status.snapshot().counters.filesIn, 1);
@@ -427,7 +429,7 @@ test('several attachments sent with one question merge into a single prompt', as
   await env.router.handleMessage(fileFrame({ msgid: 'multi-file-a', ...group }));
   await env.router.handleMessage(fileFrame({ msgid: 'multi-file-b', ...group }));
   await env.router.handleMessage(textFrame({ msgid: 'multi-text', ...group, text: { content: '对比这两个附件' } }));
-  await waitFor(() => env.replies.some((reply) => reply.finish === true && reply.content === '这是最终回答'));
+  await waitFor(() => env.replies.some((reply) => reply.finish === true && reply.content.endsWith('这是最终回答')));
 
   assert.equal(env.asked.length, 1);
   assert.match(env.asked[0], /^对比这两个附件\n/);

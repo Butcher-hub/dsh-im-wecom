@@ -55,3 +55,21 @@ test('recent message dedupe is capped', (t) => {
   assert.equal(store.rememberMsgId('msg-0'), true);
   store.dispose();
 });
+
+test('per-message session mappings stay bounded', (t) => {
+  const { file } = tempFile(t);
+  const store = createStateStore({ file, log, saveDelayMs: 1, now: () => 1700000000000 });
+  for (let index = 0; index < 620; index += 1) {
+    store.setSession(`single:alice#msg-${index}`, {
+      sessionId: `session-${index}`,
+      chatId: 'alice',
+      chatType: 'single',
+      workspace: 'C:\\ws',
+    });
+  }
+  assert.equal(store.chatCount, 500);
+  // The newest mapping survives, the oldest is pruned.
+  assert.equal(store.getSession('single:alice#msg-619').sessionId, 'session-619');
+  assert.equal(store.getSession('single:alice#msg-0'), null);
+  store.dispose();
+});

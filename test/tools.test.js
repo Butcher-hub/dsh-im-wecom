@@ -192,6 +192,20 @@ test('wecom_status reports connection and counters without secrets', async (t) =
   assert.equal(result.connection.phase, 'authenticated');
   assert.equal(result.bridge.chatCount, 1);
   assert.equal(result.paths.workspace, env.workspace);
+  assert.deepEqual(result.runtime, {});
+  assert.equal(result.lastSendError, null);
+  assert.ok(!JSON.stringify(result).includes('secret'));
+  env.unregister();
+});
+
+test('wecom_status exposes runtime queues and the last send error', async (t) => {
+  const env = setup(t);
+  env.status.setRuntimeInfo(() => ({ activeTurns: 2, queueDepth: 3, pendingChats: 1 }));
+  env.status.setSendError('发送失败：企业微信连接已断开');
+  const result = await env.definitions.get('wecom_status').execute({}, exec);
+  assert.deepEqual(result.runtime, { activeTurns: 2, queueDepth: 3, pendingChats: 1 });
+  assert.equal(result.lastSendError.message, '发送失败：企业微信连接已断开');
+  assert.ok(Number.isFinite(result.lastSendError.time));
   assert.ok(!JSON.stringify(result).includes('secret'));
   env.unregister();
 });

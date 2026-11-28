@@ -20,7 +20,51 @@ test('snapshot redacts chat keys and never carries credentials', () => {
   assert.equal(snapshot.counters.filesIn, 2);
   assert.equal(snapshot.recent[0].chatKey, 'single:alic***t-id');
   assert.equal(snapshot.config.credentialSource, 'file');
+  assert.deepEqual(snapshot.runtime, {});
+  assert.equal(snapshot.lastSendError, null);
   assert.ok(!JSON.stringify(snapshot).includes('alice-secret-id'));
+});
+
+test('runtime info and the last send error are exposed in the snapshot', () => {
+  const { config } = normalizeConfig({}, { DSH_HOME: '/tmp/wecom-status-runtime' });
+  const status = createStatus({ config, log, now: () => 1700000000001 });
+  assert.deepEqual(status.snapshot().runtime, {});
+  assert.equal(status.snapshot().lastSendError, null);
+
+  status.setRuntimeInfo(() => ({ activeTurns: 2, queueDepth: 3, pendingChats: 1 }));
+  status.setSendError('发送失败：企业微信连接已断开');
+  const snapshot = status.snapshot();
+  assert.deepEqual(snapshot.runtime, { activeTurns: 2, queueDepth: 3, pendingChats: 1 });
+  assert.deepEqual(snapshot.lastSendError, {
+    message: '发送失败：企业微信连接已断开',
+    time: 1700000000001,
+  });
+
+  // A successful send clears it again.
+  status.setSendError(null);
+  assert.equal(status.snapshot().lastSendError, null);
+
+  // Long errors are capped before they reach the settings panel.
+  status.setSendError('长'.repeat(300));
+  assert.equal(status.snapshot().lastSendError.message.length, 200);
+
+  // A missing or broken runtime provider must degrade to `{}`, not throw.
+  status.setRuntimeInfo(null);
+  assert.deepEqual(status.snapshot().runtime, {});
+  status.setRuntimeInfo(() => {
+    throw new Error('boom');
+  });
+  assert.deepEqual(status.snapshot().runtime, {});
+});
+
+test('runtime provider is read again on every snapshot', () => {
+  const { config } = normalizeConfig({}, { DSH_HOME: '/tmp/wecom-status-runtime-live' });
+  const status = createStatus({ config, log });
+  let activeTurns = 0;
+  status.setRuntimeInfo(() => ({ activeTurns }));
+  assert.equal(status.snapshot().runtime.activeTurns, 0);
+  activeTurns = 5;
+  assert.equal(status.snapshot().runtime.activeTurns, 5);
 });
 
 test('maskChatKey masks the id part only', () => {

@@ -113,7 +113,7 @@ async function waitFor(check, timeoutMs = 3000) {
 test('supervisor boots the runtime, tools and web routes', async (t) => {
   const { workspace, routes, state, ctx } = setup(t);
   apply(ctx, { inbound: { workspace }, log: { level: 'error' } });
-  await waitFor(() => state.tools.size === 4 && routes.length === 3);
+  await waitFor(() => state.tools.size === 4 && routes.length === 4);
 
   assert.deepEqual([...state.tools.keys()].sort(), [
     'wecom_send_card',
@@ -123,6 +123,7 @@ test('supervisor boots the runtime, tools and web routes', async (t) => {
   ]);
   assert.deepEqual(routes.map((route) => route.path).sort(), [
     '/dsh-wecom/config',
+    '/dsh-wecom/reconnect',
     '/dsh-wecom/reload-code',
     '/dsh-wecom/status',
   ]);
@@ -151,6 +152,10 @@ test('runtime waits for webServer before registering routes', async (t) => {
   assert.equal(routes.length, 0);
 
   webServerRef.current = fakeWebServer(routes);
-  await waitFor(() => routes.length === 2);
-  assert.deepEqual(routes.map((route) => route.path).sort(), ['/dsh-wecom/config', '/dsh-wecom/status']);
+  await waitFor(() => routes.length === 3);
+  assert.deepEqual(routes.map((route) => route.path).sort(), [
+    '/dsh-wecom/config',
+    '/dsh-wecom/reconnect',
+    '/dsh-wecom/status',
+  ]);
 });
