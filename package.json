@@ -1,6 +1,6 @@
 {
   "name": "@butcher-hub/dsh-wecom",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "企业微信智能机器人桥接：收发文本/图片/文件，合并「文件+文字」发送，自动回传本轮生成的附件，自动联动 DSH 会话",
   "repository": {

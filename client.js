@@ -17,7 +17,6 @@ window.__ModuleLoader__.load({
         nav: '企业微信',
         title: '企业微信机器人',
         subtitle: '智能机器人 WebSocket · 状态与配置',
-        refresh: '刷新',
         loading: '正在读取状态…',
         unavailable: '无法读取状态',
         hint: '状态接口不可用：请确认企业微信插件已启用且 Host 已加载。',
@@ -114,7 +113,6 @@ window.__ModuleLoader__.load({
         nav: 'WeCom',
         title: 'WeCom bot bridge',
         subtitle: 'Smart-robot WebSocket · status and settings',
-        refresh: 'Refresh',
         loading: 'Loading status…',
         unavailable: 'Status unavailable',
         hint: 'The status route is unavailable. Check that the WeCom plugin is enabled and the Host loaded.',
@@ -215,29 +213,28 @@ window.__ModuleLoader__.load({
       .dsh-wecom-title { font-size: 15px; font-weight: 600; margin: 0; }
       .dsh-wecom-sub { margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
       .dsh-wecom-statusbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-      .dsh-wecom-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); font-size: 12px; color: var(--dsw-alias-label-secondary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .dsh-wecom-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+      .dsh-wecom-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; border: 0.5px solid var(--dsw-alias-border-l3, #d9dde3); background: var(--dsw-alias-bg-layer-2, #ffffff); font-size: 12px; color: var(--dsw-alias-label-secondary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dsh-wecom-details { display: flex; flex-direction: column; gap: 6px; }
       .dsh-wecom-details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); list-style: none; display: flex; align-items: center; gap: 6px; }
       .dsh-wecom-details > summary::-webkit-details-marker { display: none; }
       .dsh-wecom-details > summary::before { content: '▸'; color: var(--dsw-alias-label-secondary); font-size: 11px; transition: transform 0.15s ease; }
       .dsh-wecom-details[open] > summary::before { transform: rotate(90deg); }
-      .dsh-wecom-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); font-size: 12px; line-height: 18px; }
+      .dsh-wecom-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 0.5px solid var(--dsw-alias-border-l3, #d9dde3); background: var(--dsw-alias-bg-layer-2, #ffffff); font-size: 12px; line-height: 18px; }
       .dsh-wecom-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }
       .dsh-wecom-dot.ok { background: var(--dsw-alias-state-success-primary); }
       .dsh-wecom-dot.warn { background: var(--dsw-alias-state-warn-primary); }
       .dsh-wecom-dot.error { background: var(--dsw-alias-state-error-primary); }
-      .dsh-wecom-button { border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); border-radius: 8px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
-      .dsh-wecom-button:hover { background: var(--dsw-alias-bg-layer-2); }
+      .dsh-wecom-button { border: 0.5px solid var(--dsw-alias-border-l3, #d9dde3); background: var(--dsw-alias-bg-layer-2, #ffffff); color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-md, 8px); padding: 5px 12px; font-size: 13px; cursor: pointer; }
+      .dsh-wecom-button:hover { background: var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-2, #f5f5f5)); }
       .dsh-wecom-button.primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: #ffffff; }
       .dsh-wecom-button:disabled { opacity: 0.6; cursor: default; }
       .dsh-wecom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-      .dsh-wecom-card { border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+      .dsh-wecom-card { border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l4, #d9dde3)); background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2, #ffffff)); border-radius: var(--dsw-radius-xl, 12px); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
       .dsh-wecom-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
       .dsh-wecom-value { font-size: 14px; word-break: break-all; line-height: 20px; }
       .dsh-wecom-error { border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--dsw-alias-state-error-primary); white-space: pre-wrap; word-break: break-word; }
-      .dsh-wecom-list { display: flex; flex-direction: column; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-layer-1); }
-      .dsh-wecom-row { display: grid; grid-template-columns: 64px 36px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1); font-size: 13px; }
+      .dsh-wecom-list { display: flex; flex-direction: column; border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l4, #d9dde3)); border-radius: var(--dsw-radius-xl, 12px); overflow: hidden; background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2, #ffffff)); }
+      .dsh-wecom-row { display: grid; grid-template-columns: 64px 36px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 12px; border-top: 0.5px solid var(--dsw-alias-border-l2, #ebedf0); font-size: 13px; }
       .dsh-wecom-row:first-child { border-top: none; }
       .dsh-wecom-time { color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
       .dsh-wecom-dir { color: var(--dsw-alias-label-secondary); font-size: 12px; }
@@ -248,8 +245,8 @@ window.__ModuleLoader__.load({
       .dsh-wecom-footer { font-size: 12px; color: var(--dsw-alias-label-secondary); }
       .dsh-wecom-section { display: flex; flex-direction: column; gap: 8px; }
       .dsh-wecom-section-title { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
-      .dsh-wecom-form { display: flex; flex-direction: column; gap: 16px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 14px; background: var(--dsw-alias-bg-layer-1); }
-      .dsh-wecom-form-head { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--dsw-alias-border-l1); padding-bottom: 10px; }
+      .dsh-wecom-form { display: flex; flex-direction: column; gap: 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l4, #d9dde3)); border-radius: var(--dsw-radius-xl, 12px); padding: 14px; background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2, #ffffff)); }
+      .dsh-wecom-form-head { display: flex; flex-direction: column; gap: 4px; border-bottom: 0.5px solid var(--dsw-alias-border-l2, #ebedf0); padding-bottom: 10px; }
       .dsh-wecom-form-title { font-size: 14px; font-weight: 600; }
       .dsh-wecom-form-sub { font-size: 12px; color: var(--dsw-alias-label-secondary); }
       .dsh-wecom-form-section { display: flex; flex-direction: column; gap: 10px; }
@@ -260,12 +257,13 @@ window.__ModuleLoader__.load({
       .dsh-wecom-field-control { display: flex; align-items: center; min-width: 0; }
       .dsh-wecom-checkbox { width: 16px; height: 16px; accent-color: var(--dsw-alias-brand-primary); }
       @media (max-width: 560px) { .dsh-wecom-field { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 4px; } }
-      .dsh-wecom-input, .dsh-wecom-select, .dsh-wecom-textarea { border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; width: 100%; box-sizing: border-box; }
+      .dsh-wecom-input, .dsh-wecom-select, .dsh-wecom-textarea { border: 1px solid var(--dsw-alias-border-l3, #d9dde3); background: var(--dsw-alias-bg-layer-2, #ffffff); color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-md, 8px); padding: 7px 10px; font-size: 13px; font-family: inherit; width: 100%; box-sizing: border-box; }
+      .dsh-wecom-input:hover, .dsh-wecom-select:hover, .dsh-wecom-textarea:hover { border-color: var(--dsw-alias-border-l4, #c9cdd4); }
       .dsh-wecom-input:focus, .dsh-wecom-select:focus, .dsh-wecom-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
       .dsh-wecom-textarea { resize: vertical; min-height: 58px; }
       .dsh-wecom-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
       .dsh-wecom-check input { accent-color: var(--dsw-alias-brand-primary); }
-      .dsh-wecom-form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; }
+      .dsh-wecom-form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 0.5px solid var(--dsw-alias-border-l2, #ebedf0); padding-top: 12px; }
       .dsh-wecom-hint { font-size: 12px; color: var(--dsw-alias-label-secondary); }
       .dsh-wecom-ok { color: var(--dsw-alias-state-success-primary); font-size: 13px; }
       .dsh-wecom-warn { color: var(--dsw-alias-state-warn-primary); font-size: 12px; }
@@ -858,15 +856,6 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-wecom-chip' }, text('statusBot', { id: connection.botIdMasked || text('unconfigured') })),
             h('span', { className: 'dsh-wecom-chip' }, text('statusChats', { n: bridge.chatCount ?? 0 })),
             h('span', { className: 'dsh-wecom-chip' }, text('statusCounters', { in: counters.received ?? 0, out: counters.replied ?? 0 })),
-            h(
-              'div',
-              { className: 'dsh-wecom-actions' },
-              h(
-                'button',
-                { className: 'dsh-wecom-button', type: 'button', onClick: () => setNonce((value) => value + 1) },
-                text('refresh'),
-              ),
-            ),
           ),
           state.loading && !data ? h('div', { className: 'dsh-wecom-empty' }, text('loading')) : null,
           state.error
