@@ -3,6 +3,13 @@
   "version": "0.3.0",
   "private": true,
   "description": "企业微信智能机器人桥接：收发文本/图片/文件，自动联动 DSH 会话",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Butcher-hub/dsh-im-wecom.git"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-alpha.2"
+  },
   "type": "module",
   "main": "index.js",
   "exports": {
