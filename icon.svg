@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="WeCom bot bridge">
+  <defs>
+    <linearGradient id="bubble" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b7fff"/>
+      <stop offset="1" stop-color="#0fb5a6"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="#0b223f"/>
+  <path d="M12 16a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H30l-9 8v-8h-3a6 6 0 0 1-6-6z" fill="url(#bubble)"/>
+  <circle cx="23" cy="24.5" r="2.6" fill="#ffffff"/>
+  <circle cx="32" cy="24.5" r="2.6" fill="#ffffff" opacity="0.86"/>
+  <circle cx="41" cy="24.5" r="2.6" fill="#ffffff" opacity="0.7"/>
+  <path d="M41.5 34.5a6.5 6.5 0 0 1 9.2 9.2l-5.8 5.8-2.1-2.1 5.8-5.8a3.5 3.5 0 0 0-5-5l-5.8 5.8-2.1-2.1z" fill="#ffffff" opacity="0.95"/>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WeCom bot bridge",
+    "description": "Connects a WeCom smart robot to DSH: receives text, images and files, runs a DSH session and replies with the result."
+  }
+}
