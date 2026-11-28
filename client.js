@@ -7,7 +7,7 @@
  * the stored credential unchanged.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-wecom',
+  id: '@butcher-hub/dsh-wecom',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

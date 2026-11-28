@@ -1,6 +1,6 @@
 {
-  "name": "@local/dsh-wecom",
-  "version": "0.3.0",
+  "name": "@butcher-hub/dsh-wecom",
+  "version": "0.3.1",
   "private": true,
   "description": "企业微信智能机器人桥接：收发文本/图片/文件，自动联动 DSH 会话",
   "repository": {

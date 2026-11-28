@@ -1,4 +1,4 @@
-# @local/dsh-wecom · 企业微信智能机器人 × DSH 桥接
+# @butcher-hub/dsh-wecom · 企业微信智能机器人 × DSH 桥接
 
 把企业微信「智能机器人」接入 DeepSeek Harness：企微里发消息或文件，DSH 自动建/续会话处理，处理结果回传企微；Agent 也可以主动把文件、图片、Markdown、模板卡片发到指定会话。
 

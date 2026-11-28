@@ -14,7 +14,7 @@ test('client module registers the settings.section entry', () => {
   };
   const run = new Function('window', source);
   run(window);
-  assert.equal(registration?.id, '@local/dsh-wecom');
+  assert.equal(registration?.id, '@butcher-hub/dsh-wecom');
   assert.equal(typeof registration?.factory, 'function');
 
   const React = {
