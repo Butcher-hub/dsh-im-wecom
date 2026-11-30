@@ -229,6 +229,47 @@ test('无匹配卡片：记录 expired 并提示重新发送', async (t) => {
   assert.equal(last.status, 'expired');
 });
 
+test('按钮回传按钮文字（2）而不是 key 时仍能定位并切换', async (t) => {
+  const env = setup(t);
+  const card = await openPicker(env);
+  await env.router.handleCardEvent(cardEvent(card.task_id, '2'));
+  assert.deepEqual(env.switched, [env.workspaces[1].path], 'event_key=按钮文字时应命中第 2 项');
+});
+
+test('字段藏在嵌套结构里也能解析：深扫描我们自己的标识', async (t) => {
+  const env = setup(t);
+  const card = await openPicker(env);
+  const frame = cardEvent('', '', { omitTaskId: true });
+  frame.body.event = { eventtype: 'template_card_event', payload: { nested: { eventKey: 'ws:2' } } };
+  await env.router.handleCardEvent(frame);
+  assert.deepEqual(env.switched, [env.workspaces[2].path], '嵌套载荷里的 ws:2 应被深扫描找到');
+});
+
+test('文字兜底：卡片下发后直接回复数字也能切换', async (t) => {
+  const env = setup(t);
+  env.state.setSession('single:alice', { sessionId: 'session-old', chatId: 'alice', chatType: 'single' });
+  await openPicker(env);
+  await env.router.handleMessage(textFrame('2'));
+  assert.deepEqual(env.switched, [env.workspaces[1].path], '回复 2 应切到第 2 个工作区');
+  assert.equal(env.state.getSession('single:alice'), null);
+  assert.ok(env.sent.some((item) => String(item.content).includes('已切换到工作区')));
+
+  // 切换后 pending 清空：再发数字应该当成普通消息交给模型，而不是再次切换。
+  await env.router.handleMessage(textFrame('3'));
+  assert.equal(env.switched.length, 1, '切换完成后数字不再被拦截');
+});
+
+test('文字兜底：没有待选卡片时数字按普通消息处理', async (t) => {
+  const env = setup(t);
+  await env.router.handleMessage(textFrame('2'));
+  assert.deepEqual(env.switched, [], '没有卡片时不应切换工作区');
+  assert.equal(
+    env.sent.some((item) => String(item.content).includes('已切换到工作区')),
+    false,
+    '不应发工作区切换确认',
+  );
+});
+
 test('切换失败：卡片显示失败原因，保留旧会话映射', async (t) => {
   const env = setup(t, {
     switchWorkspace: async () => {
