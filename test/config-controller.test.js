@@ -38,6 +38,7 @@ test('view exposes effective config and the plaintext secret for the local form'
   assert.equal(view.config.inbound.mergeWindowMs, 800);
   assert.equal(view.config.outbound.autoSendFiles, true);
   assert.equal(view.config.outbound.autoSendScan, 'inbox');
+  assert.deepEqual(view.config.commands.workspace.keywords, ['工作区', '/workspace', '切换工作区']);
   assert.equal(JSON.stringify(view.config).includes('"secret"'), false);
 });
 
