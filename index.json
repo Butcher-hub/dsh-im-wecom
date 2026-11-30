@@ -37,6 +37,18 @@
       },
       "versions": [
         {
+          "version": "0.4.7",
+          "publishTimestamp": 1796009563,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Butcher-hub/dsh-im-wecom",
+            "commit": "37ce8b588c4a88008a832d545a1a17e3afa5d0d9"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-alpha.2"
+          }
+        },
+        {
           "version": "0.4.6",
           "publishTimestamp": 1796002002,
           "source": {
