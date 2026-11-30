@@ -400,6 +400,10 @@ Get-ChildItem test\*.test.js | ForEach-Object { node $_.FullName }
 
 ## 变更记录
 
+### 0.4.8
+
+- **设置页能看到「工作区」指令关键词**：`GET /dsh-wecom/config` 的 `publicConfig()` 之前没有返回 `commands.workspace`，设置页里该输入框显示为空，保存时还会把关键词重置回默认值。现在返回该字段（关键词 + reply），并加了断言覆盖。
+
 ### 0.4.7
 
 - **修复设置页「企业微信」空白**：`form` 在 `GET /dsh-wecom/config` 返回前是 `null`，而高级配置区在首帧就读取 `form.workspace`，抛出 `TypeError: Cannot read properties of null (reading 'workspace')`，React 随即卸载整个设置区块，面板看起来空白。现在高级配置区加了 `form` 守卫，等配置加载完成后再构建；同时新增「首帧渲染」回归测试。
