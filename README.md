@@ -400,6 +400,11 @@ Get-ChildItem test\*.test.js | ForEach-Object { node $_.FullName }
 
 ## 变更记录
 
+### 0.4.7
+
+- **修复设置页「企业微信」空白**：`form` 在 `GET /dsh-wecom/config` 返回前是 `null`，而高级配置区在首帧就读取 `form.workspace`，抛出 `TypeError: Cannot read properties of null (reading 'workspace')`，React 随即卸载整个设置区块，面板看起来空白。现在高级配置区加了 `form` 守卫，等配置加载完成后再构建；同时新增「首帧渲染」回归测试。
+- 这个缺陷从 0.4.3 设置面板重做起就存在，直到 0.4.6 把 client 半真正装进 profile 才暴露——此前 profile 里加载的一直是 0.4.1 的 client。
+
 ### 0.4.6
 
 - **新增「工作区」指令**：企微里发 `工作区` / `/workspace` / `切换工作区`（可在设置页改关键词），插件回一张**工作区选择卡片**（DSH `workspaceRegistry` 里最多 6 个工作区，与设置页下拉框同源），点按钮即把 `inbound.workspace` 写入配置并生效；卡片更新为「已切换工作区」、回一条确认消息，并清掉该企微会话的 DSH 会话映射，下一条消息在新工作区里新建会话。
