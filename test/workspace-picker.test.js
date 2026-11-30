@@ -124,8 +124,10 @@ function textFrame(content) {
   };
 }
 
-function cardEvent(taskId, eventKey) {
+function cardEvent(taskId, eventKey, options = {}) {
   seq += 1;
+  const event = { eventtype: 'template_card_event', event_key: eventKey };
+  if (!options.omitTaskId) event.task_id = taskId;
   return {
     headers: { req_id: `req-${seq}` },
     body: {
@@ -134,7 +136,7 @@ function cardEvent(taskId, eventKey) {
       chattype: 'single',
       from: { userid: 'alice' },
       msgtype: 'event',
-      event: { eventtype: 'template_card_event', event_key: eventKey, task_id: taskId },
+      event,
     },
   };
 }
@@ -157,7 +159,17 @@ test('「工作区」指令下发按钮卡片，最多 6 个按钮', async (t) =
   assert.equal(card.main_title.title, '选择工作区');
   assert.equal(card.button_list.length, 6, '企微卡片最多 6 个按钮');
   assert.notEqual(card.task_id, '');
+  // Buttons stay narrow enough to be readable (WeCom truncates long captions),
+  // so they carry numbers and the subtitle lists the full workspace names.
+  assert.deepEqual(card.button_list.map((button) => button.text), ['1', '2', '3', '4', '5', '6']);
   assert.match(card.sub_title_text, /当前：/, '副标题应显示当前工作区');
+  for (let index = 1; index <= 6; index += 1) {
+    assert.ok(
+      card.sub_title_text.includes(`${index}. 项目${index}`),
+      `副标题应列出第 ${index} 个工作区全名`,
+    );
+  }
+  assert.match(card.sub_title_text, /点数字按钮切换/);
   const record = env.cards.get(card.task_id);
   assert.equal(record.kind, 'workspace');
   assert.equal(record.payload.choices.length, 6);
@@ -195,6 +207,26 @@ test('未知按钮：提示卡片失效，不调用切换', async (t) => {
   const updated = env.cardsUpdated.at(-1);
   assert.equal(updated.card.main_title.title, '选择已失效');
   assert.ok(env.sent.some((item) => String(item.content).includes('这张卡片已失效')));
+});
+
+test('缺少 task_id 的点击：按按钮 key 兜底找到最新卡片并切换', async (t) => {
+  const env = setup(t);
+  env.state.setSession('single:alice', { sessionId: 'session-old', chatId: 'alice', chatType: 'single' });
+  const card = await openPicker(env);
+  await env.router.handleCardEvent(cardEvent('', card.button_list[1].key, { omitTaskId: true }));
+  assert.deepEqual(env.switched, [env.workspaces[1].path], '应按 event_key 兜底命中卡片');
+  const updated = env.cardsUpdated.at(-1);
+  assert.equal(updated.card.main_title.title, '已切换工作区');
+});
+
+test('无匹配卡片：记录 expired 并提示重新发送', async (t) => {
+  const env = setup(t);
+  await env.router.handleCardEvent(cardEvent('wecom_missing', 'ws:0'));
+  assert.deepEqual(env.switched, []);
+  assert.ok(env.sent.some((item) => String(item.content).includes('这张卡片已失效')));
+  const last = env.status.snapshot().recent.at(-1);
+  assert.equal(last.type, 'card');
+  assert.equal(last.status, 'expired');
 });
 
 test('切换失败：卡片显示失败原因，保留旧会话映射', async (t) => {
