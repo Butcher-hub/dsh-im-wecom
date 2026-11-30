@@ -1219,7 +1219,10 @@ window.__ModuleLoader__.load({
         ? `${text('secretConfigured', { source: credentialSourceLabel(view?.credentialSource) })} · ${text('secretHint')}`
         : `${text('secretMissing')} · ${text('secretHint')}`;
 
-      const advancedSections = [
+      // The form arrives asynchronously from GET /dsh-wecom/config; until then
+      // `form` is null. Every field read below must stay behind this guard,
+      // otherwise the first render throws and React blanks the whole section.
+      const advancedSections = form ? [
         h(
           'div',
           { className: 'dsh-wecom-form-section', key: 'inbound' },
@@ -1348,7 +1351,7 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
-      ];
+      ] : [];
 
       const feedbackMessageClass =
         formState.status === 'overridden'

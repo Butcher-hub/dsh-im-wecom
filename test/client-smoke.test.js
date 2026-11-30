@@ -267,6 +267,36 @@ function panelHookValues({ view, form, baseline, saving = false, status = '', me
   ];
 }
 
+test('settings panel survives its first render before the config arrives', () => {
+  // Regression: `form` is null until GET /dsh-wecom/config resolves. Building
+  // the advanced sections before that guard used to throw
+  // "Cannot read properties of null (reading 'workspace')" and React blanked
+  // the whole 「企业微信」 settings section.
+  const text = renderPanel([
+    0, // nonce
+    0, // locale revision
+    { loading: true, data: null, error: '' }, // status snapshot
+    {
+      loading: true,
+      view: null,
+      form: null,
+      baseline: null,
+      saving: false,
+      status: '',
+      message: '',
+      warnings: [],
+      error: '',
+      fieldErrors: {},
+    }, // form state
+    { busy: false, message: '', error: '' }, // reload state
+    { busy: false, ok: null, message: '' }, // test-connection state
+    true, // show secret
+    false, // advanced open
+  ]);
+  assert.ok(text.includes('正在读取状态'), 'loading placeholder is rendered');
+  assert.ok(text.includes('企业微信机器人'), 'panel header is rendered');
+});
+
 test('settings panel renders the first-run quickstart and dev-gated reload button', () => {
   const { __test: helpers } = loadClient();
   const view = {
